@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>원카드 (One Card) - 멀티플레이 싱글</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app-container">
+    <!-- Background effects -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- HUD / Header -->
+    <header class="hud-header glass-panel">
+      <div class="logo">
+        <span class="logo-accent">ONE</span>CARD
+      </div>
+      <div class="hud-direction" id="direction-indicator">
+        순방향 ➡️
+      </div>
+      <div id="attack-indicator" class="stat-box attack-glow hidden">
+        <span class="stat-label">공격 누적</span>
+        <span id="attack-count" class="stat-value">0</span>
+      </div>
+      <div class="hud-controls">
+        <button id="btn-sound" class="icon-button" title="소리 켜기/끄기">🔊</button>
+        <button id="btn-rules" class="icon-button" title="게임 규칙">❓</button>
+        <button id="btn-restart" class="icon-button" title="새 게임">🔄</button>
+      </div>
+    </header>
+
+    <!-- Main Game Board Grid -->
+    <main class="game-board-grid">
+      
+      <!-- Top Player Slot (Computer 2) -->
+      <div id="slot-top" class="player-slot slot-top hidden">
+        <div class="player-badge computer-badge" id="badge-top">
+          <span class="badge-dot status-idle"></span>
+          <span class="player-name">AI 컴퓨터 2</span>
+          <span class="player-card-count-badge">(7)</span>
+        </div>
+        <div id="cards-top" class="cards-hand-linear horizontal-cards"></div>
+      </div>
+
+      <!-- Left Player Slot (Computer 1) -->
+      <div id="slot-left" class="player-slot slot-left hidden">
+        <div class="player-badge computer-badge" id="badge-left">
+          <span class="badge-dot status-idle"></span>
+          <span class="player-name">AI 컴퓨터 1</span>
+          <span class="player-card-count-badge">(7)</span>
+        </div>
+        <div id="cards-left" class="cards-hand-linear vertical-cards"></div>
+      </div>
+
+      <!-- Center Play Area (Deck & Discard Pile) -->
+      <div class="center-play-area">
+        <!-- Deck Pile -->
+        <div class="deck-container">
+          <div id="card-deck" class="deck-card card-back ripple-effect">
+            <div class="deck-count-badge" id="deck-count">36</div>
+            <div class="deck-label">DRAW</div>
+          </div>
+        </div>
+
+        <!-- Current Suit / Info Display -->
+        <div id="active-suit-display" class="active-suit-display glass-panel hidden">
+          <span class="suit-icon" id="active-suit-icon">♠</span>
+        </div>
+
+        <!-- Discard Pile -->
+        <div class="discard-container">
+          <div id="discard-pile" class="discard-pile-stack">
+            <!-- Top card injected here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Player Slot (Computer 3) -->
+      <div id="slot-right" class="player-slot slot-right hidden">
+        <div class="player-badge computer-badge" id="badge-right">
+          <span class="badge-dot status-idle"></span>
+          <span class="player-name">AI 컴퓨터 3</span>
+          <span class="player-card-count-badge">(7)</span>
+        </div>
+        <div id="cards-right" class="cards-hand-linear vertical-cards"></div>
+      </div>
+
+      <!-- Bottom Player Slot (Human User) -->
+      <div id="slot-bottom" class="player-slot slot-bottom">
+        <div class="player-badge user-badge" id="badge-bottom">
+          <span class="badge-dot status-active"></span>
+          <span class="player-name">나 (플레이어)</span>
+          <span class="player-card-count-badge">(7)</span>
+        </div>
+        <div id="cards-bottom" class="cards-hand-linear horizontal-cards user-playable-cards"></div>
+      </div>
+
+    </main>
+
+    <!-- User Actions & One Card Alarm Button -->
+    <div class="action-overlay">
+      <button id="btn-onecard" class="onecard-alarm-button hidden" title="원카드 선언!">
+        <span class="alarm-pulse"></span>
+        <span class="alarm-text">원카드!</span>
+      </button>
+    </div>
+
+    <!-- Turn Message Alert Popup -->
+    <div id="turn-toast" class="toast hidden">상대방 턴...</div>
+
+    <!-- Lobby / Start Screen Modal -->
+    <div id="lobby-modal" class="modal-overlay">
+      <div class="modal-content glass-panel popup-anim">
+        <div class="logo logo-large">
+          <span class="logo-accent">ONE</span>CARD
+        </div>
+        <p class="lobby-subtitle">플레이 인원수를 설정해 주세요.</p>
+        
+        <div class="lobby-options">
+          <button class="lobby-btn active" data-players="2">2인용 (1대1)</button>
+          <button class="lobby-btn" data-players="3">3인용 (1대2)</button>
+          <button class="lobby-btn" data-players="4">4인용 (1대3)</button>
+        </div>
+
+        <button id="btn-start-game" class="modal-close-btn primary-btn large-btn">게임 시작</button>
+      </div>
+    </div>
+
+    <!-- Suit Selection Modal (7 Card) -->
+    <div id="suit-modal" class="modal-overlay hidden">
+      <div class="modal-content glass-panel popup-anim">
+        <h2>변경할 무늬 선택</h2>
+        <p>7 카드를 제출하여 무늬를 변경할 수 있습니다.</p>
+        <div class="suit-grid">
+          <button class="suit-btn red-suit" data-suit="♥">♥ 하트</button>
+          <button class="suit-btn black-suit" data-suit="♠">♠ 스페이드</button>
+          <button class="suit-btn red-suit" data-suit="♦">♦ 다이아몬드</button>
+          <button class="suit-btn black-suit" data-suit="♣">♣ 클로버</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules/Help Modal -->
+    <div id="rules-modal" class="modal-overlay hidden">
+      <div class="modal-content glass-panel popup-anim wide-modal">
+        <h2>원카드 게임 규칙</h2>
+        <div class="rules-body">
+          <h3>기본 규칙</h3>
+          <p>각 플레이어는 7장의 카드로 시작합니다. 가운데 놓인 카드와 <strong>숫자(Rank)</strong> 또는 <strong>무늬(Suit)</strong>가 일치하는 카드를 낼 수 있습니다. 낼 카드가 없다면 덱을 눌러 카드를 1장 가져옵니다.</p>
+          
+          <h3>특수 카드</h3>
+          <ul>
+            <li><strong>공격 카드:</strong> 
+              <ul>
+                <li><code>2</code>: 2장 공격</li>
+                <li><code>A</code>: 3장 공격 (스페이드 A는 5장 공격)</li>
+                <li><code>조커 (Joker)</code>: 흑백 조커 5장, 컬러 조커 7장 공격</li>
+                <li>※ 공격은 동일하거나 더 높은 수준의 카드로만 방어할 수 있습니다. (2 &lt; A &lt; 스페이드 A &lt; 흑백 조커 &lt; 컬러 조커)</li>
+              </ul>
+            </li>
+            <li><strong>능력 카드:</strong>
+              <ul>
+                <li><code>J (Jump)</code>: 다음 차례 건너뛰기</li>
+                <li><code>Q (Reverse)</code>: 진행 방향 반대로 전환</li>
+                <li><code>K (Run)</code>: 한 번 더 카드를 낼 수 있음 (같은 무늬나 숫자의 카드가 있어야 함)</li>
+                <li><code>7 (Change)</code>: 내는 순간 원하는 무늬로 변경 가능</li>
+              </ul>
+            </li>
+          </ul>
+
+          <h3>원카드 및 파산</h3>
+          <p>카드가 <strong>1장</strong>만 남았을 때는 반드시 <strong>[원카드!]</strong> 버튼을 눌러야 합니다. 2초 내에 누르지 않고 다른 컴퓨터 AI 플레이어에게 발각되면 페널티로 2장을 드로우해야 합니다.</p>
+          <p>보유한 카드가 <strong>16장</strong> 이상이 되면 파산(Burst)으로 즉시 패배합니다.</p>
+        </div>
+        <button id="btn-close-rules" class="modal-close-btn">닫기</button>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="modal-overlay hidden">
+      <div class="modal-content glass-panel popup-anim">
+        <div class="gameover-art" id="gameover-emoji">🏆</div>
+        <h1 id="gameover-title">승리하였습니다!</h1>
+        <p id="gameover-message">축하합니다! 완벽한 승리입니다.</p>
+        <div class="stats-summary glass-panel">
+          <div class="summary-row">
+            <span>게임 시간</span>
+            <span id="summary-time">01:23</span>
+          </div>
+          <div class="summary-row">
+            <span>남은 카드 수</span>
+            <span id="summary-cards">0장</span>
+          </div>
+        </div>
+        <button id="btn-play-again" class="modal-close-btn primary-btn">다시 하기</button>
+      </div>
+    </div>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
